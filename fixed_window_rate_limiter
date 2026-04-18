@@ -1,0 +1,67 @@
+from datetime import datetime
+import time
+class RateLimiter:
+    def __init__(self,thresold=100,duration=60):
+        self.thresold=thresold
+        self.duration=duration#in second
+        self.db={}#{start_ime: first_request_time, count: total_request}
+    
+    def isAllowed(self,key):
+        # 1. if entry exist
+        if key in self.db:
+            # i. window is valid
+            currentData=self.db[key]
+            currentTime=datetime.now()
+            window_size=(currentTime-currentData["start_time"]).total_seconds()
+            if window_size<self.duration:
+                # a. total request < thresold allow
+                if currentData["count"]<self.thresold:
+                    currentData["count"]+=1
+                    return True
+                # b. else reject
+                else:
+                    return False
+            # ii. create new window allow
+            else:
+                self.resetKey(key)
+                return True
+        # 3. craete new entry and allow
+        else:
+            self.registerKey(key)
+            return True
+            
+    def registerKey(self,key):
+        self.db[key]={
+                "start_time": datetime.now(),
+                "count":1
+            }
+    def resetKey(self,key):
+        self.db[key]["count"]=1
+        self.db[key]["start_time"]=datetime.now()
+        
+if __name__=="__main__":   
+    
+    class Person:
+        limiter=RateLimiter(4,5)
+        def  __init__(self,name):
+            self.name=name
+        
+        def getDetails(self):
+            if not Person.limiter.isAllowed(str(id(self))):
+                raise Exception("Too Many Request")
+            print(f"I am {self.name}")
+                
+    p1=Person("sunny")
+    
+    p1.getDetails()
+    p1.getDetails()
+    time.sleep(2)
+    p1.getDetails()
+    time.sleep(1)
+    # p1.getDetails()
+    time.sleep(2)
+    p1.getDetails()
+
+    
+    
+    
